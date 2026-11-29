@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/logo/umoos_c2-logo-wordmark.png" alt="uMOOS_C2" width="360">
+  <img src="assets/logo/umoos_c2-banner.png" alt="uMOOS_C2" width="100%">
 </p>
 
 # uMOOS_C2
@@ -44,7 +44,7 @@ It is open under the AGPL in the spirit of the work it builds on.
 README.md  LICENSE  NOTICE  CONTRIBUTING.md
 AGENTS.md                  instructions for AI coding agents: plugins and changes
 docs/                      install, run, configure, network, uDashFast, uGraphViz, plugins
-assets/logo/               logo (SVG + PNG: wordmark, with code background, plain, transparent mark)
+assets/logo/               logo (SVG + PNG: banner, wordmark, with code background, plain, transparent mark)
 CMakeLists.txt  build.sh  clean.sh
 src/uMOOS_C2/              the app: umoos_c2/ (package), tools/, tests/, README.md
 src/dash_plugins/          example plugin (lawnmower_survey)
