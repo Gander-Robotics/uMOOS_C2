@@ -1,0 +1,58 @@
+// >>> SPDX-LICENSE >>>
+// SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-uMOOS-C2-plugin-exception
+// Copyright (c) 2026 Gander Robotics, Inc. uMOOS_C2 is owned by Gander Robotics, Inc.
+// Licensed under the GNU AGPL v3 or later with the uMOOS_C2 plugin exception; see LICENSE.
+// Plugins that uMOOS_C2 loads may be licensed under any terms (see LICENSE).
+// <<< SPDX-LICENSE <<<
+//--------------------------------------------------------------
+// pMarineViewer with the same modes, buttons and contexts, for a side
+// by side comparison (launch --pmv). Pick a context from its
+// Mouse-Context menu, then click.
+//--------------------------------------------------------------
+ProcessConfig = pMarineViewer
+{
+  AppTick   = 4
+  CommsTick = 4
+
+  tiff_file            = MIT_SP.tif
+  set_pan_x            = -90
+  set_pan_y            = -280
+  zoom                 = 0.65
+  vehicles_shape_scale = 1.5
+  vehicles_name_mode   = names+mode
+  appcast_viewable     = true
+  appcast_color_scheme = indigo
+  stale_report_thresh  = 10
+  stale_remove_thresh  = 120
+
+  marker = type=diamond, x=0,   y=-20, width=4, color=orange,      label=return_abe
+  marker = type=diamond, x=-60, y=-40, width=4, color=dodger_blue, label=return_ben
+
+  left_context[goto]          = WAYPOINT_UPDATE_$[UP_VNAME_CLOSEST] = points=$[XPOS],$[YPOS]
+  left_context[goto]          = AUTONOMY_MODE_$[UP_VNAME_CLOSEST] = GOTO
+  left_context[goto]          = RETURN_$[UP_VNAME_CLOSEST] = false
+  left_context[goto]          = STATION_KEEP_$[UP_VNAME_CLOSEST] = false
+  right_context[loiter_center] = LOITER_UPDATE_$[UP_VNAME_CLOSEST] = center_assign=$[XPOS],$[YPOS]
+  right_context[survey_center] = SURVEY_UPDATE_$[UP_VNAME_CLOSEST] = points=format=lawnmower,label=click,x=$[XPOS],y=$[YPOS],width=120,height=80,lane_width=20,rows=east-west,degs=0
+  right_context[return_point]  = RETURN_UPDATE_$[UP_VNAME_CLOSEST] = point=$[XPOS],$[YPOS]
+  right_context[return_point]  = VIEW_MARKER = x=$[XPOS],y=$[YPOS],type=diamond,width=4,color=orange,label=return_$[VNAME_CLOSEST]
+
+  button_one   = DEPLOY   # DEPLOY_ALL=true # MOOS_MANUAL_OVERRIDE_ALL=false # RETURN_ALL=false # STATION_KEEP_ALL=false
+  button_two   = SURVEY   # AUTONOMY_MODE_ALL=SURVEY # RETURN_ALL=false # STATION_KEEP_ALL=false
+  button_three = GOTO     # AUTONOMY_MODE_ALL=GOTO # RETURN_ALL=false # STATION_KEEP_ALL=false
+  button_four  = LOITER   # AUTONOMY_MODE_ALL=LOITER # RETURN_ALL=false # STATION_KEEP_ALL=false
+  button_five  = RETURN   # RETURN_ALL=true # STATION_KEEP_ALL=false
+  button_six   = STATION  # STATION_KEEP_ALL=true
+  button_seven = ALLSTOP  # DEPLOY_ALL=false
+  button_eight = REG_A    # SURVEY_UPDATE_ALL=points=format=lawnmower,label=A,x=20,y=-120,width=205,height=200,lane_width=30,rows=east-west,degs=0 # AUTONOMY_MODE_ALL=SURVEY # RETURN_ALL=false # STATION_KEEP_ALL=false
+
+  cmd = label=SURVEY,  var=AUTONOMY_MODE, sval=SURVEY, receivers=all:$(VNAMES)
+  cmd = label=GOTO,    var=AUTONOMY_MODE, sval=GOTO,   receivers=all:$(VNAMES)
+  cmd = label=LOITER,  var=AUTONOMY_MODE, sval=LOITER, receivers=all:$(VNAMES)
+  cmd = label=RETURN,  var=RETURN,        sval=true,   receivers=all:$(VNAMES)
+  cmd = label=STATION, var=STATION_KEEP,  sval=true,   receivers=all:$(VNAMES)
+
+  scope = DEPLOY_ALL
+  scope = AUTONOMY_MODE_ALL
+  scope = SURVEY_UPDATE_ALL
+}

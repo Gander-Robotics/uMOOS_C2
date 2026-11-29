@@ -1,0 +1,111 @@
+// >>> SPDX-LICENSE >>>
+// SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-uMOOS-C2-plugin-exception
+// Copyright (c) 2026 Gander Robotics, Inc. uMOOS_C2 is owned by Gander Robotics, Inc.
+// Licensed under the GNU AGPL v3 or later with the uMOOS_C2 plugin exception; see LICENSE.
+// Plugins that uMOOS_C2 loads may be licensed under any terms (see LICENSE).
+// <<< SPDX-LICENSE <<<
+//--------------------------------------------------------------
+// uMOOS_C2 example / 03_c2_shoreside : shoreside community
+// uMOOS_C2 runs here. Its posts carry the vehicle name as a suffix
+// (SURVEY_UPDATE_ABE, DEPLOY_ALL, ...) and uFldShoreBroker bridges
+// them to the vehicles without the suffix.
+//--------------------------------------------------------------
+ServerHost = localhost
+ServerPort = $(MOOS_PORT)
+Community  = shoreside
+
+#include plugs.moos <origin_warp>
+
+//--------------------------------------------------------------
+ProcessConfig = ANTLER
+{
+  MSBetweenLaunches = 100
+
+  Run = MOOSDB          @ NewConsole = false
+  Run = pRealm          @ NewConsole = false
+  Run = pLogger         @ NewConsole = false
+  Run = uProcessWatch   @ NewConsole = false
+  Run = pShare          @ NewConsole = false
+  Run = pHostInfo       @ NewConsole = false
+  Run = uFldShoreBroker @ NewConsole = false
+  Run = uFldNodeComms   @ NewConsole = false
+  Run = uTimerScript    @ NewConsole = false
+  Run = uMOOS_C2        @ NewConsole = false
+#ifdef PMV yes
+  Run = pMarineViewer   @ NewConsole = false
+#endif
+}
+
+#include plugs.moos <pHostInfo>
+#include plugs.moos <pShare>
+#include plugs.moos <uProcessWatch>
+#include plug_uTimerScript.moos
+#include plug_uMOOS_C2.moos
+#ifdef PMV yes
+#include plug_pMarineViewer.moos
+#endif
+
+//--------------------------------------------------------------
+ProcessConfig = uFldShoreBroker
+{
+  AppTick   = 1
+  CommsTick = 1
+
+  // [QBRIDGE = FOO] bridges FOO_<VNAME> and FOO_ALL to FOO on the vehicle
+  auto_bridge_appcast = true
+
+  qbridge = DEPLOY, RETURN, STATION_KEEP, AUTONOMY_MODE, MOOS_MANUAL_OVERRIDE
+  qbridge = SURVEY_UPDATE, WAYPOINT_UPDATE, LOITER_UPDATE, STATION_UPDATE, RETURN_UPDATE
+  qbridge = HEADING_UPDATE, SPEED_UPDATE, TERM_REPORT_INTERVAL, COMMS_POLICY
+  qbridge = NODE_REPORT, NODE_MESSAGE
+
+  bridge  = src=HELM_MAP_CLEAR, alias=HELM_MAP_CLEAR
+  bridge  = src=MISSION_HASH,   alias=MISSION_HASH
+}
+
+//--------------------------------------------------------------
+ProcessConfig = uFldNodeComms
+{
+  AppTick   = 2
+  CommsTick = 2
+
+  comms_range      = 500
+  critical_range   = 25
+  min_msg_interval = 15
+  max_msg_length   = 1000
+  view_node_rpt_pulses = false
+}
+
+//--------------------------------------------------------------
+ProcessConfig = pLogger
+{
+  AppTick   = 10
+  CommsTick = 10
+
+  File          = XLOG_SHORESIDE
+  PATH          = ./
+  AsyncLog      = true
+  FileTimeStamp = true
+  LogAuxSrc     = true
+
+  WildCardLogging = true
+  WildCardOmitPattern = *_STATUS
+  WildCardOmitPattern = DB_VARSUMMARY
+  WildCardOmitPattern = DB_RWSUMMARY
+  WildCardOmitPattern = *_ITER_GAP
+  WildCardOmitPattern = *_ITER_LEN
+}
+
+//--------------------------------------------------------------
+ProcessConfig = pRealm
+{
+  AppTick   = 4
+  CommsTick = 4
+
+  hist_var  = SURVEY_UPDATE_ALL
+  hist_var  = WAYPOINT_UPDATE_ABE
+  hist_var  = WAYPOINT_UPDATE_BEN
+  hist_var  = LOITER_UPDATE_ABE
+  hist_var  = LOITER_UPDATE_BEN
+  hist_var  = HEARTBEAT
+}

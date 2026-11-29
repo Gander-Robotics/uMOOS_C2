@@ -1,0 +1,44 @@
+// >>> SPDX-LICENSE >>>
+// SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-uMOOS-C2-plugin-exception
+// Copyright (c) 2026 Gander Robotics, Inc. uMOOS_C2 is owned by Gander Robotics, Inc.
+// Licensed under the GNU AGPL v3 or later with the uMOOS_C2 plugin exception; see LICENSE.
+// Plugins that uMOOS_C2 loads may be licensed under any terms (see LICENSE).
+// <<< SPDX-LICENSE <<<
+//--------------------------------------------------------------
+// pMarineViewer with the same modes and buttons (launch.sh --pmv).
+//--------------------------------------------------------------
+ProcessConfig = pMarineViewer
+{
+  AppTick   = 4
+  CommsTick = 4
+
+  tiff_file            = MIT_SP.tif
+  set_pan_x            = -90
+  set_pan_y            = -280
+  zoom                 = 0.65
+  vehicles_shape_scale = 1.5
+  vehicles_name_mode   = names+mode
+  appcast_viewable     = true
+  appcast_color_scheme = indigo
+
+  marker = type=diamond, x=0, y=-20, width=4, color=orange, label=return_abe
+
+  left_context[goto]           = WAYPOINT_UPDATE = points=$[XPOS],$[YPOS]
+  left_context[goto]           = AUTONOMY_MODE = GOTO
+  right_context[loiter_center] = LOITER_UPDATE = center_assign=$[XPOS],$[YPOS]
+  right_context[survey_center] = SURVEY_UPDATE = points=format=lawnmower,label=click,x=$[XPOS],y=$[YPOS],width=120,height=80,lane_width=20,rows=east-west,degs=0
+  right_context[return_point]  = RETURN_UPDATE = point=$[XPOS],$[YPOS]
+  right_context[return_point]  = VIEW_MARKER = x=$[XPOS],y=$[YPOS],type=diamond,width=4,color=orange,label=return_abe
+
+  button_one   = DEPLOY   # DEPLOY=true # MOOS_MANUAL_OVERRIDE=false # RETURN=false # STATION_KEEP=false
+  button_two   = SURVEY   # AUTONOMY_MODE=SURVEY # RETURN=false # STATION_KEEP=false
+  button_three = GOTO     # AUTONOMY_MODE=GOTO # RETURN=false # STATION_KEEP=false
+  button_four  = LOITER   # AUTONOMY_MODE=LOITER # RETURN=false # STATION_KEEP=false
+  button_five  = RETURN   # RETURN=true # STATION_KEEP=false
+  button_six   = STATION  # STATION_KEEP=true
+  button_seven = ALLSTOP  # DEPLOY=false
+
+  scope = MODE
+  scope = AUTONOMY_MODE
+  scope = SURVEY_UPDATE
+}

@@ -1,0 +1,31 @@
+// >>> SPDX-LICENSE >>>
+// SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-uMOOS-C2-plugin-exception
+// Copyright (c) 2026 Gander Robotics, Inc. uMOOS_C2 is owned by Gander Robotics, Inc.
+// Licensed under the GNU AGPL v3 or later with the uMOOS_C2 plugin exception; see LICENSE.
+// Plugins that uMOOS_C2 loads may be licensed under any terms (see LICENSE).
+// <<< SPDX-LICENSE <<<
+//--------------------------------------------------------------
+// Shoreside scenery and a fake shoreside GPS, so the viewer has
+// something to show before anyone clicks: the lettered survey
+// regions as polygons, labels, a dock marker, a range pulse every
+// 20 s, and SHORESIDE_POS for the viewer's Me button (device_position_var).
+//--------------------------------------------------------------
+ProcessConfig = uTimerScript
+{
+  AppTick   = 4
+  CommsTick = 4
+
+  paused     = false
+  reset_max  = unlimited
+  reset_time = end
+
+  event = var=SHORESIDE_POS, val="lat=42.358456,lon=-71.087589,hdg=160,spd=0,acc=3", time=1
+  event = var=VIEW_POLYGON, val="pts={-82,-220:122,-220:122,-20:-82,-20},label=region_A,edge_color=gray70,vertex_size=0,edge_size=1,fill_color=gray50,fill_transparency=0.06", time=2
+  event = var=VIEW_POLYGON, val="pts={110,-180:210,-180:210,-60:110,-60},label=region_B,edge_color=gray70,vertex_size=0,edge_size=1,fill_color=gray50,fill_transparency=0.06", time=2
+  event = var=VIEW_POLYGON, val="pts={-170,-220:-70,-220:-70,-100:-170,-100},label=region_C,edge_color=gray70,vertex_size=0,edge_size=1,fill_color=gray50,fill_transparency=0.06", time=2
+  event = var=VIEW_TEXTBOX, val="x=20,y=-232,msg=A,fsize=12,mcolor=gray70,label=lbl_A", time=2
+  event = var=VIEW_TEXTBOX, val="x=160,y=-192,msg=B,fsize=12,mcolor=gray70,label=lbl_B", time=2
+  event = var=VIEW_TEXTBOX, val="x=-120,y=-232,msg=C,fsize=12,mcolor=gray70,label=lbl_C", time=2
+  event = var=VIEW_MARKER, val="x=0,y=-20,type=gateway,width=5,color=green,label=dock", time=2
+  event = var=VIEW_RANGE_PULSE, val="x=0,y=-20,radius=35,duration=4,label=dock_ping,edge_color=gray70,fill_color=gray70,fill_transparency=0.15", time=20
+}

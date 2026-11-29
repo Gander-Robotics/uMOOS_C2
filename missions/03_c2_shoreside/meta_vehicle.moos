@@ -1,0 +1,144 @@
+// >>> SPDX-LICENSE >>>
+// SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-uMOOS-C2-plugin-exception
+// Copyright (c) 2026 Gander Robotics, Inc. uMOOS_C2 is owned by Gander Robotics, Inc.
+// Licensed under the GNU AGPL v3 or later with the uMOOS_C2 plugin exception; see LICENSE.
+// Plugins that uMOOS_C2 loads may be licensed under any terms (see LICENSE).
+// <<< SPDX-LICENSE <<<
+//--------------------------------------------------------------
+// uMOOS_C2 example / 03_c2_shoreside : vehicle community ($(VNAME))
+// Updates arrive from the shoreside through pShare / uFldShoreBroker
+// without their _VNAME / _ALL suffix.
+//--------------------------------------------------------------
+ServerHost = localhost
+ServerPort = $(MOOS_PORT)
+Community  = $(VNAME)
+
+#include plugs.moos <origin_warp>
+
+//--------------------------------------------------------------
+ProcessConfig = ANTLER
+{
+  MSBetweenLaunches = 50
+
+  Run = MOOSDB         @ NewConsole = false
+  Run = uProcessWatch  @ NewConsole = false
+  Run = pShare         @ NewConsole = false
+  Run = pLogger        @ NewConsole = false
+  Run = pNodeReporter  @ NewConsole = false
+  Run = pMarinePIDV22  @ NewConsole = false
+  Run = pHelmIvP       @ NewConsole = false
+  Run = pHostInfo      @ NewConsole = false
+  Run = uFldNodeBroker @ NewConsole = false
+  Run = pRealm         @ NewConsole = false
+  Run = uSimMarineV22  @ NewConsole = false
+}
+
+#include plugs.moos <uSimMarine>
+#include plugs.moos <pShare>
+#include plugs.moos <pHostInfo>
+#include plugs.moos <uProcessWatch>
+
+//--------------------------------------------------------------
+ProcessConfig = pHelmIvP
+{
+  AppTick    = 4
+  CommsTick  = 4
+
+  behaviors  = targ_$(VNAME).bhv
+  verbose    = false
+  domain     = course:0:359:360
+  domain     = speed:0:4:41
+}
+
+//--------------------------------------------------------------
+ProcessConfig = pNodeReporter
+{
+  AppTick    = 2
+  CommsTick  = 2
+
+  platform_type   = $(VTYPE)
+  platform_color  = $(COLOR)
+  platform_length = $(VLEN)
+}
+
+//--------------------------------------------------------------
+ProcessConfig = uFldNodeBroker
+{
+  AppTick   = 1
+  CommsTick = 1
+
+  try_shore_host = pshare_route=$(SHORE_IP):$(SHORE_PSHARE)
+
+  bridge = src=VIEW_POLYGON
+  bridge = src=VIEW_CIRCLE
+  bridge = src=VIEW_POINT
+  bridge = src=VIEW_SEGLIST
+  bridge = src=VIEW_MARKER
+  bridge = src=VIEW_VECTOR
+  bridge = src=NODE_REPORT_LOCAL,  alias=NODE_REPORT
+  bridge = src=NODE_MESSAGE_LOCAL, alias=NODE_MESSAGE
+  bridge = src=SURVEY_DONE
+}
+
+//--------------------------------------------------------------
+ProcessConfig = pMarinePIDV22
+{
+  AppTick    = 10
+  CommsTick  = 10
+
+  verbose       = false
+  depth_control = false
+  active_start  = true
+
+  yaw_pid_kp             = 1.2
+  yaw_pid_kd             = 0.1
+  yaw_pid_ki             = 0.3
+  yaw_pid_integral_limit = 0.07
+
+  speed_pid_kp             = 1.0
+  speed_pid_kd             = 0.0
+  speed_pid_ki             = 0.0
+  speed_pid_integral_limit = 0.07
+
+  maxrudder    = 100
+  maxthrust    = 100
+  speed_factor = 20
+}
+
+//--------------------------------------------------------------
+ProcessConfig = pLogger
+{
+  AppTick   = 5
+  CommsTick = 5
+
+  File          = LOG_$(VNAME)
+  PATH          = ./
+  AsyncLog      = true
+  FileTimeStamp = true
+  LogAuxSrc     = true
+
+  Log = IVPHELM_LIFE_EVENT @ 0 nosync
+
+  WildCardLogging = true
+  WildCardOmitPattern = *_STATUS
+  WildCardOmitPattern = APPCAST
+  WildCardOmitPattern = DB_VARSUMMARY
+  WildCardOmitPattern = *ITER_GAP, *ITER_LEN
+}
+
+//--------------------------------------------------------------
+ProcessConfig = pRealm
+{
+  AppTick   = 4
+  CommsTick = 4
+
+  hist_var  = SURVEY_UPDATE
+  hist_var  = WAYPOINT_UPDATE
+  hist_var  = LOITER_UPDATE
+  hist_var  = STATION_UPDATE
+  hist_var  = RETURN_UPDATE
+  hist_var  = HEADING_UPDATE
+  hist_var  = SPEED_UPDATE
+  hist_var  = MODE
+  hist_var  = AUTONOMY_MODE
+}

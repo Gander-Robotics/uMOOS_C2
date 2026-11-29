@@ -1,0 +1,22 @@
+uMOOS_C2
+Copyright (c) 2026 Gander Robotics, Inc. uMOOS_C2 is owned by Gander Robotics, Inc.
+
+Derived from MOOS-IvP (GPL v3 or later, https://github.com/moos-ivp/moos-ivp;
+GPLv3 section 13 permits combining it with this AGPLv3 work):
+  src/uMOOS_C2/umoos_c2/static/shapes.json
+      Vehicle outlines extracted from ivp/src/lib_marineview/Shape_*.h
+      (regenerate with src/uMOOS_C2/tools/extract_shapes.py).
+  src/uMOOS_C2/umoos_c2/static/geodesy.js
+      Forward UTM projection ported from MOOS MOOSGeodesy.cpp.
+
+Vendored, under their own licenses (license files kept alongside):
+  src/uMOOS_C2/umoos_c2/static/vendor/leaflet   Leaflet 1.9.4, BSD-2-Clause
+  src/uMOOS_C2/umoos_c2/static/vendor/uplot     uPlot, MIT
+
+Logo artwork (assets/logo): Copyright (c) 2026 Gander Robotics, Inc. All rights
+reserved; not under the AGPL or MIT terms (see LICENSE). The background characters
+are glyph outlines from Source Code Pro (Adobe), SIL Open Font License 1.1
+(assets/logo/SourceCodePro-OFL.md).
+
+Loaded at runtime from a CDN for the optional 3D view:
+  three.js r147, MIT

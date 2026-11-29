@@ -1,0 +1,61 @@
+// >>> SPDX-LICENSE >>>
+// SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-uMOOS-C2-plugin-exception
+// Copyright (c) 2026 Gander Robotics, Inc. uMOOS_C2 is owned by Gander Robotics, Inc.
+// Licensed under the GNU AGPL v3 or later with the uMOOS_C2 plugin exception; see LICENSE.
+// Plugins that uMOOS_C2 loads may be licensed under any terms (see LICENSE).
+// <<< SPDX-LICENSE <<<
+<tag><origin_warp>
+MOOSTimeWarp = $(WARP)
+// MIT Sailing Pavilion
+LatOrigin  = 42.358456
+LongOrigin = -71.087589
+
+<tag><pHostInfo>
+//--------------------------------------------------
+ProcessConfig = pHostInfo
+{
+  AppTick   = 1
+  CommsTick = 1
+
+  default_hostip_force = $(IP_ADDR=localhost)
+}
+
+<tag><pShare>
+//--------------------------------------------------
+ProcessConfig = pShare
+{
+  AppTick   = 2
+  CommsTick = 2
+
+  input = route = localhost:$(PSHARE_PORT)
+}
+
+<tag><uProcessWatch>
+//--------------------------------------------------
+ProcessConfig = uProcessWatch
+{
+  AppTick   = 1
+  CommsTick = 1
+
+  allow_retractions = true
+  watch_all = true
+  nowatch   = uMAC*
+  nowatch   = uXMS*
+  nowatch   = uPokeDB*
+  nowatch   = uQueryDB*
+  summary_wait = 12
+}
+
+<tag><uSimMarine>
+//--------------------------------------------------
+ProcessConfig = uSimMarineV22
+{
+  AppTick   = 10
+  CommsTick = 10
+
+  start_pos     = $(START_POS)
+  prefix        = NAV
+  turn_rate     = 95
+  turn_spd_loss = 0.4
+  thrust_map    = 0:0, 20:1, 40:2, 60:3, 80:4, 100:5
+}

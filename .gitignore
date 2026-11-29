@@ -1,0 +1,30 @@
+# Build output
+build/
+bin/
+lib/
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# MOOS logs and generated mission files
+*.alog
+*.blog
+*.ylog
+*.klog
+*.moos++
+*._moos
+*._bhv
+targ_*
+.LastOpenedMOOSLogDirectory
+MOOSLog*/
+Log*/
+LOG_*/
+logs/
+!assets/logo/
+
+# Local session metrics, kept out of git
+.session_metrics/
+
+.DS_Store

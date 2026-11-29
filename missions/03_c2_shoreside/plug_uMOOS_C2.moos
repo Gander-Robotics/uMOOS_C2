@@ -1,0 +1,189 @@
+// >>> SPDX-LICENSE >>>
+// SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-uMOOS-C2-plugin-exception
+// Copyright (c) 2026 Gander Robotics, Inc. uMOOS_C2 is owned by Gander Robotics, Inc.
+// Licensed under the GNU AGPL v3 or later with the uMOOS_C2 plugin exception; see LICENSE.
+// Plugins that uMOOS_C2 loads may be licensed under any terms (see LICENSE).
+// <<< SPDX-LICENSE <<<
+//--------------------------------------------------------------
+// uMOOS_C2 on the shoreside: the whole C2 vocabulary in one block,
+// in the shape of sensor_spec_survey. Suffix rules for posts:
+//   _$[UP_VNAME_CLOSEST]  the vehicle nearest the click (contexts)
+//   _$[UP_VNAME]          the active vehicle: click one first (dash)
+//   _ALL                  everyone (buttons, actions)
+// uFldShoreBroker strips the suffix on the way to the vehicle.
+//
+// Region A is written once. REG_A posts it whole; the survey_center click
+// and the uDashFast survey controls each change one field of the last
+// posted survey (merge=true) and fall back to it (base=) before any
+// survey has been posted. Lines marked abe:ben only exist with --amt=2.
+//--------------------------------------------------------------
+#define SURVEY_A points=format=lawnmower,label=A,x=20,y=-120,width=205,height=200,lane_width=30,rows=east-west,degs=0
+
+ProcessConfig = uMOOS_C2
+{
+  AppTick   = 10
+  CommsTick = 20
+
+  // ---- web ----
+  web_bind          = 0.0.0.0
+  web_port          = $(WEB_PORT)
+  operator_password = $(PASSWORD)      // phones: tap the badge and type it
+  local_operator    = host             // this machine is an operator on any of its addresses
+  open_browser      = true
+  // allow_remote_operators = false    // would make every other device read-only
+
+  // ---- map ----
+  basemap     = esri_sat               // first is the default; all of them stay in Layers
+  basemap     = esri_topo
+  basemap     = osm
+  basemap     = esri_dark_gray
+  basemap     = all                    // every backend layer is listed in Layers; overlays start off
+  // overlay  = openseamap             // would start the seamark overlay on
+  start_zoom  = 16
+  // start_view = lat=42.3572, lon=-71.0870, zoom=17
+  theme       = dark
+  theme_dark  = graphite
+  theme_light = solarized-light
+  // tiff_file = MIT_SP.tif            // accepted, listed, not drawn (show_images = true would)
+
+  // ---- 3D (key 3) ----
+  // Optional 3D view: a world-box site directory and glTF vehicle models.
+  // scene3d       = <world-box site dir>
+  // vehicle_model = type=heron, file=<path>/heron.glb
+  // vehicle_model = type=auv,   file=<path>/auv.glb
+
+  // ---- vehicles ----
+  vehicles_shape_scale = 1.5
+  vehicles_name_mode   = names+mode
+#ifdef VNAMES abe:ben
+  vcolor               = ben=dodger_blue
+#endif
+  trails_length        = 600
+  trails_seconds       = 900
+  stale_report_thresh  = 10
+  stale_remove_thresh  = 120
+  fit_buffer           = 0.3
+  fit_min_span         = 150
+  device_position_var  = SHORESIDE_POS // Me falls back to this when the browser has no geolocation
+
+  // ---- posts the viewer makes on its own ----
+  beat_flag          = HEARTBEAT=true
+  connection_posting = UMC2_CONNECTED=true
+
+  // ---- static shapes ----
+  marker = type=diamond, x=0,   y=-20, width=4, color=orange,      label=return_abe
+#ifdef VNAMES abe:ben
+  marker = type=diamond, x=-60, y=-40, width=4, color=dodger_blue, label=return_ben
+#endif
+  marker = type=efield,  x=240, y=-40, width=4, color=yellow,      label=buoy_E
+
+  // ---- click contexts: right click, Alt+click, or a long press ----
+  context = name=goto,          post={WAYPOINT_UPDATE_$[UP_VNAME_CLOSEST]=points=$[XPOS],$[YPOS]}, post={AUTONOMY_MODE_$[UP_VNAME_CLOSEST]=GOTO}, post={RETURN_$[UP_VNAME_CLOSEST]=false}, post={STATION_KEEP_$[UP_VNAME_CLOSEST]=false}
+  context = name=station_here,  post={STATION_UPDATE_$[UP_VNAME_CLOSEST]=station_pt=$[XPOS],$[YPOS]}, post={STATION_UPDATE_$[UP_VNAME_CLOSEST]=center_activate=false}, post={STATION_KEEP_$[UP_VNAME_CLOSEST]=true}
+  context = name=loiter_center, post={LOITER_UPDATE_$[UP_VNAME_CLOSEST]=center_assign=$[XPOS],$[YPOS]}
+  context = name=survey_center, merge=true, base={$(SURVEY_A)}, post={SURVEY_UPDATE_ALL=x=$[XPOS],y=$[YPOS]}
+  context = name=return_point,  confirm=true, post={RETURN_UPDATE_$[UP_VNAME_CLOSEST]=point=$[XPOS],$[YPOS]}, post={VIEW_MARKER=x=$[XPOS],y=$[YPOS],type=diamond,width=4,color=orange,label=return_$[VNAME_CLOSEST]}
+  context = name=survey_polygon, post={SURVEY_UPDATE_$[UP_VNAME_CLOSEST]=points=$[POLYGON]}, post={AUTONOMY_MODE_$[UP_VNAME_CLOSEST]=SURVEY}
+  context = name=transit_line,  post={WAYPOINT_UPDATE_$[UP_VNAME_CLOSEST]=points=$[SEGLIST]}, post={AUTONOMY_MODE_$[UP_VNAME_CLOSEST]=GOTO}
+  context = name=mark_zone,     post={VIEW_CIRCLE=x=$[XPOS],y=$[YPOS],radius=$[RADIUS],label=zone_$[IX],edge_color=red,fill_color=red,fill_transparency=0.12}
+  // pMarineViewer's own forms parse unchanged, macros included
+  right_context[range_to_active] = RANGE_NOTE = vname=$[VNAME],brg=$[BRG],dist=$[DIST],lat=$[LAT],lon=$[LON],utc=$[UTC]
+
+  // ---- buttons: button_<row>x<col> = label # VAR=value # ... # color=<MOOS color>; parked bottom right ----
+  button_1x1 = DEPLOY   # DEPLOY_ALL=true # MOOS_MANUAL_OVERRIDE_ALL=false # RETURN_ALL=false # STATION_KEEP_ALL=false # color=light_green
+  button_1x2 = SURVEY   # AUTONOMY_MODE_ALL=SURVEY # RETURN_ALL=false # STATION_KEEP_ALL=false
+  button_1x3 = GOTO     # AUTONOMY_MODE_ALL=GOTO # RETURN_ALL=false # STATION_KEEP_ALL=false
+  button_1x4 = LOITER   # AUTONOMY_MODE_ALL=LOITER # RETURN_ALL=false # STATION_KEEP_ALL=false
+  button_1x5 = MANUAL   # AUTONOMY_MODE_ALL=MANUAL # RETURN_ALL=false # STATION_KEEP_ALL=false
+  button_1x6 = REG_A    # SURVEY_UPDATE_ALL=$(SURVEY_A) # AUTONOMY_MODE_ALL=SURVEY # RETURN_ALL=false # STATION_KEEP_ALL=false
+  button_1x7 = REG_B    # SURVEY_UPDATE_ALL=points=format=lawnmower,label=B,x=160,y=-120,width=100,height=120,lane_width=20,rows=north-south,degs=0 # AUTONOMY_MODE_ALL=SURVEY # RETURN_ALL=false # STATION_KEEP_ALL=false
+  button_1x8 = REG_C    # SURVEY_UPDATE_ALL=points=format=lawnmower,label=C,x=-120,y=-160,width=100,height=120,lane_width=20,rows=east-west,degs=0 # AUTONOMY_MODE_ALL=SURVEY # RETURN_ALL=false # STATION_KEEP_ALL=false
+  button_2x1 = ALLSTOP  # DEPLOY_ALL=false # color=red
+  button_2x2 = RETURN   # RETURN_ALL=true # STATION_KEEP_ALL=false # color=orange
+  button_2x3 = STATION  # STATION_KEEP_ALL=true
+  button_2x4 = SPD_1.0  # SURVEY_UPDATE_ALL=speed=1.0 # WAYPOINT_UPDATE_ALL=speed=1.0 # LOITER_UPDATE_ALL=speed=1.0
+  button_2x5 = SPD_2.0  # SURVEY_UPDATE_ALL=speed=2.0 # WAYPOINT_UPDATE_ALL=speed=2.0 # LOITER_UPDATE_ALL=speed=2.0
+  button_2x6 = RAD++    # LOITER_UPDATE_ALL=mod_poly_rad=5
+  button_2x7 = RAD--    # LOITER_UPDATE_ALL=mod_poly_rad=-5
+
+  // ---- actions drop-down (menu_key groups post together) ----
+  action  = STATION_KEEP_ALL = true
+  action  = STATION_KEEP_ALL = false
+  action  = BLOCK_HEARTBEAT = true
+  action  = BLOCK_HEARTBEAT = false
+  action  = MENU_KEY=slow # SURVEY_UPDATE_ALL=speed=0.8 # LOITER_UPDATE_ALL=speed=0.8
+  action+ = MENU_KEY=slow # WAYPOINT_UPDATE_ALL=speed=0.8
+  action  = TERM_REPORT_INTERVAL_ALL = 0.8
+  action  = TERM_REPORT_INTERVAL_ALL = 2
+  action  = COMMS_POLICY_ALL = lean
+  action  = COMMS_POLICY_ALL = open
+
+  // ---- command folio (Commander): per vehicle or all ----
+  cmd = label=SURVEY,  var=AUTONOMY_MODE, sval=SURVEY, receivers=all:$(VNAMES)
+  cmd = label=SURVEY,  var=DEPLOY,        sval=true,   receivers=all:$(VNAMES)
+  cmd = label=SURVEY,  var=RETURN,        sval=false,  receivers=all:$(VNAMES)
+  cmd = label=SURVEY,  var=STATION_KEEP,  sval=false,  receivers=all:$(VNAMES)
+  cmd = label=GOTO,    var=AUTONOMY_MODE, sval=GOTO,   receivers=all:$(VNAMES)
+  cmd = label=GOTO,    var=DEPLOY,        sval=true,   receivers=all:$(VNAMES)
+  cmd = label=GOTO,    var=RETURN,        sval=false,  receivers=all:$(VNAMES)
+  cmd = label=GOTO,    var=STATION_KEEP,  sval=false,  receivers=all:$(VNAMES)
+  cmd = label=LOITER,  var=AUTONOMY_MODE, sval=LOITER, receivers=all:$(VNAMES)
+  cmd = label=LOITER,  var=DEPLOY,        sval=true,   receivers=all:$(VNAMES)
+  cmd = label=LOITER,  var=RETURN,        sval=false,  receivers=all:$(VNAMES)
+  cmd = label=LOITER,  var=STATION_KEEP,  sval=false,  receivers=all:$(VNAMES)
+  cmd = label=RETURN,  var=RETURN,        sval=true,   receivers=all:$(VNAMES)
+  cmd = label=RETURN,  var=STATION_KEEP,  sval=false,  receivers=all:$(VNAMES)
+  cmd = label=STATION, var=STATION_KEEP,  sval=true,   receivers=all:$(VNAMES)
+  cmd = label=REG_B,   var=SURVEY_UPDATE, sval={points=format=lawnmower,label=B,x=160,y=-120,width=100,height=120,lane_width=20,rows=north-south,degs=0}, receivers=all:$(VNAMES)
+  cmd = label=REG_B,   var=AUTONOMY_MODE, sval=SURVEY, receivers=all:$(VNAMES)
+  cmd = label=DOCK_BOX, var=WAYPOINT_UPDATE, sval={points=-40,-40:40,-40:40,-100:-40,-100}, receivers=all:$(VNAMES)
+  cmd = label=DOCK_BOX, var=AUTONOMY_MODE,   sval=GOTO, receivers=all:$(VNAMES)
+  cmd = label=RPT_FAST, var=TERM_REPORT_INTERVAL, dval=0.8, receivers=all:$(VNAMES)
+
+  // ---- scope line and the Scope panel ----
+  scope = DEPLOY_ALL
+  scope = AUTONOMY_MODE_ALL
+  scope = SURVEY_UPDATE_ALL
+  scope = HEARTBEAT
+  scope = RANGE_NOTE
+  scope = SURVEY_DONE
+  scope = MISSION_HASH
+  scope = NODE_BROKER_PING
+  scope = PSHARE_INPUT_SUMMARY
+
+  // ---- realmcast ----
+  realmcast_channel        = pHelmIvP
+  realmcast_show_source    = true
+  realmcast_show_community = true
+  realmcast_wrap_content   = false
+
+  // ---- uDashFast (key x): real-time controls, one per row, file order ----
+  // Each line: a type, the variable(s) it publishes, the variable it tracks. The survey
+  // controls edit one field of the last full SURVEY_UPDATE_ALL (merge=true), seeded by base=.
+  // Vehicle state comes from node reports: source=special@NODE_REPORT, sub_var=, name=abe|active.
+  dash = type=slider, label=Survey width,    var=SURVEY_UPDATE_ALL, val=width=$[VAL],      merge=true, base={$(SURVEY_A)}, source=SURVEY_UPDATE_ALL, sub_var=width,      min=20,   max=400, step=5, init=205, units=m
+  dash = type=slider, label=Survey height,   var=SURVEY_UPDATE_ALL, val=height=$[VAL],     merge=true, base={$(SURVEY_A)}, source=SURVEY_UPDATE_ALL, sub_var=height,     min=20,   max=400, step=5, init=200, units=m
+  dash = type=slider, label=Lane spacing,    var=SURVEY_UPDATE_ALL, val=lane_width=$[VAL], merge=true, base={$(SURVEY_A)}, source=SURVEY_UPDATE_ALL, sub_var=lane_width, min=5,    max=60,  step=1, init=30,  units=m
+  dash = type=dial,   label=Survey rotation, var=SURVEY_UPDATE_ALL, val=degs=$[VAL],       merge=true, base={$(SURVEY_A)}, source=SURVEY_UPDATE_ALL, sub_var=degs,       min=-180, max=180, step=1, init=0, wrap=true, units=deg
+  dash = type=slider, label=Speed (survey, goto, loiter), var=SURVEY_UPDATE_ALL:WAYPOINT_UPDATE_ALL:LOITER_UPDATE_ALL, val=speed=$[VAL], source=special@NODE_REPORT, sub_var=SPD, name=active, min=0.2, max=3, step=0.1, init=1.5, units=m/s
+  dash = type=toggle, label=Loiter clockwise (all), var=LOITER_UPDATE_ALL, val=clockwise=$[VAL], source=LOITER_UPDATE_ALL, sub_var=clockwise
+  // the active vehicle (click one first): $[UP_VNAME] becomes its name
+  dash = type=select, label=Autonomy mode (active vehicle),  var=AUTONOMY_MODE_$[UP_VNAME], options=SURVEY:GOTO:LOITER:MANUAL
+  dash = type=dial,   label=Manual heading (active vehicle), var=HEADING_UPDATE_$[UP_VNAME], val=heading=$[VAL], source=special@NODE_REPORT, sub_var=HDG, name=active, min=0, max=360, step=1, wrap=true, init=180, units=deg
+  dash = type=slider, label=Manual speed (active vehicle),   var=SPEED_UPDATE_$[UP_VNAME],   val=speed=$[VAL],   source=special@NODE_REPORT, sub_var=SPD, name=active, min=0, max=2.5, step=0.1, init=1.0, units=m/s, send=live
+  dash = type=text,   label=Raw survey update (active vehicle), var=SURVEY_UPDATE_$[UP_VNAME], init=speed=1.2
+  dash = type=button, label=ALL STOP, var=DEPLOY_ALL, val=false
+
+  // ---- uGraphViz (key V): node report fields per vehicle ----
+#ifdef VNAMES abe:ben
+  graph = title=Speed,   series={source=special@NODE_REPORT, sub_var=SPD, name=abe, label=abe}, series={source=special@NODE_REPORT, sub_var=SPD, name=ben, label=ben}, ylim=0:3, window=120, units=m/s
+  graph = title=Heading, series={source=special@NODE_REPORT, sub_var=HDG, name=abe, label=abe}, series={source=special@NODE_REPORT, sub_var=HDG, name=ben, label=ben}, ylim=0:360, window=120, units=deg
+  graph = type=ss, title=ben track (x,y), x={source=special@NODE_REPORT, sub_var=X, name=ben}, y={source=special@NODE_REPORT, sub_var=Y, name=ben}, equal=true, window=900
+#else
+  graph = title=Speed,   series={source=special@NODE_REPORT, sub_var=SPD, name=abe, label=abe}, ylim=0:3, window=120, units=m/s
+  graph = title=Heading, series={source=special@NODE_REPORT, sub_var=HDG, name=abe, label=abe}, ylim=0:360, window=120, units=deg
+#endif
+  graph = type=ss, title=abe track (x,y), x={source=special@NODE_REPORT, sub_var=X, name=abe}, y={source=special@NODE_REPORT, sub_var=Y, name=abe}, equal=true, window=900
+  history_seconds = 1800
+
+}

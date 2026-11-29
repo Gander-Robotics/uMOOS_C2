@@ -1,0 +1,140 @@
+// >>> SPDX-LICENSE >>>
+// SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-uMOOS-C2-plugin-exception
+// Copyright (c) 2026 Gander Robotics, Inc. uMOOS_C2 is owned by Gander Robotics, Inc.
+// Licensed under the GNU AGPL v3 or later with the uMOOS_C2 plugin exception; see LICENSE.
+// Plugins that uMOOS_C2 loads may be licensed under any terms (see LICENSE).
+// <<< SPDX-LICENSE <<<
+//--------------------------------------------------------------
+// uMOOS_C2 for 02_c2_single: the same vocabulary as 03, without the
+// vehicle suffixes (one community, one vehicle). Click macros: $[XPOS]
+// $[YPOS] local meters, $[LAT] $[LON] degrees, $[IX] click index, $[BRG]
+// $[DIST] from the active vehicle. A context whose post holds $[SEGLIST]
+// or $[POLYGON] draws that shape first and posts its pts={...}; $[RADIUS]
+// draws a circle. $[LCLICK_*] $[RCLICK_*] $[CURSOR_*] are the last left
+// click, right click and cursor, in any post (STN_RCLK below).
+//
+// Region A is written once. REG_A posts it whole; the survey_center click
+// and the uDashFast survey controls each change one field of the last
+// posted survey (merge=true) and fall back to it (base=) before any
+// survey has been posted.
+//--------------------------------------------------------------
+#define SURVEY_A points=format=lawnmower,label=A,x=20,y=-120,width=205,height=200,lane_width=30,rows=east-west,degs=0
+
+ProcessConfig = uMOOS_C2
+{
+  AppTick   = 10
+  CommsTick = 20
+
+  web_bind  = 0.0.0.0
+  web_port  = $(WEB_PORT)
+  operator_password = $(PASSWORD)
+
+  basemap = esri_sat
+  basemap = esri_topo
+  basemap = osm
+  basemap = esri_dark_gray
+  basemap = all                      // every backend layer is listed in Layers; overlays start off
+  start_zoom = 16
+  theme       = dark
+  theme_dark  = graphite
+  theme_light = solarized-light
+
+  vehicles_shape_scale = 1.5
+  vehicles_name_mode   = names+mode
+  trails_length        = 600
+  trails_seconds       = 900
+  stale_report_thresh  = 10
+  stale_remove_thresh  = 120
+  fit_buffer           = 0.3
+  fit_min_span         = 150
+  device_position_var  = SHORESIDE_POS
+
+  beat_flag          = HEARTBEAT=true
+  connection_posting = UMC2_CONNECTED=true
+
+#ifdef PMV yes
+  mission_hash_var = off
+  mhash_short_var  = off
+#endif
+
+  marker = type=diamond, x=0, y=-20, width=4, color=orange, label=return_abe
+
+  // ---- click contexts ----
+  context = name=goto,           post={WAYPOINT_UPDATE=points=$[XPOS],$[YPOS]}, post={AUTONOMY_MODE=GOTO}, post={RETURN=false}, post={STATION_KEEP=false}
+  context = name=station_here,   post={STATION_UPDATE=station_pt=$[XPOS],$[YPOS]}, post={STATION_UPDATE=center_activate=false}, post={STATION_KEEP=true}
+  context = name=loiter_center,  post={LOITER_UPDATE=center_assign=$[XPOS],$[YPOS]}
+  context = name=survey_center,  merge=true, base={$(SURVEY_A)}, post={SURVEY_UPDATE=x=$[XPOS],y=$[YPOS]}
+  context = name=return_point,   confirm=true, post={RETURN_UPDATE=point=$[XPOS],$[YPOS]}, post={VIEW_MARKER=x=$[XPOS],y=$[YPOS],type=diamond,width=4,color=orange,label=return_abe}
+  context = name=survey_polygon, post={SURVEY_UPDATE=points=$[POLYGON]}, post={AUTONOMY_MODE=SURVEY}
+  context = name=transit_line,   post={WAYPOINT_UPDATE=points=$[SEGLIST]}, post={AUTONOMY_MODE=GOTO}
+  context = name=mark_zone,      post={VIEW_CIRCLE=x=$[XPOS],y=$[YPOS],radius=$[RADIUS],label=zone_$[IX],edge_color=red,fill_color=red,fill_transparency=0.12}
+  right_context[range_to_active] = RANGE_NOTE = vname=$[VNAME],brg=$[BRG],dist=$[DIST],utc=$[UTC]
+
+  // ---- buttons: button_<row>x<col> = label # VAR=value # ... # color=<MOOS color>; parked bottom right ----
+  button_1x1 = DEPLOY   # DEPLOY=true # MOOS_MANUAL_OVERRIDE=false # RETURN=false # STATION_KEEP=false # color=light_green
+  button_1x2 = SURVEY   # AUTONOMY_MODE=SURVEY # RETURN=false # STATION_KEEP=false
+  button_1x3 = GOTO     # AUTONOMY_MODE=GOTO # RETURN=false # STATION_KEEP=false
+  button_1x4 = LOITER   # AUTONOMY_MODE=LOITER # RETURN=false # STATION_KEEP=false
+  button_1x5 = MANUAL   # AUTONOMY_MODE=MANUAL # RETURN=false # STATION_KEEP=false
+  button_1x6 = REG_A    # SURVEY_UPDATE=$(SURVEY_A) # AUTONOMY_MODE=SURVEY # RETURN=false # STATION_KEEP=false
+  button_1x7 = REG_B    # SURVEY_UPDATE=points=format=lawnmower,label=B,x=160,y=-120,width=100,height=120,lane_width=20,rows=north-south,degs=0 # AUTONOMY_MODE=SURVEY # RETURN=false # STATION_KEEP=false
+  button_1x8 = REG_C    # SURVEY_UPDATE=points=format=lawnmower,label=C,x=-120,y=-160,width=100,height=120,lane_width=20,rows=east-west,degs=0 # AUTONOMY_MODE=SURVEY # RETURN=false # STATION_KEEP=false
+  button_2x1 = ALLSTOP  # DEPLOY=false # color=red
+  button_2x2 = RETURN   # RETURN=true # STATION_KEEP=false # color=orange
+  button_2x3 = STATION  # STATION_KEEP=true
+  button_2x4 = SPD_1.0  # SURVEY_UPDATE=speed=1.0 # WAYPOINT_UPDATE=speed=1.0 # LOITER_UPDATE=speed=1.0
+  button_2x5 = SPD_2.0  # SURVEY_UPDATE=speed=2.0 # WAYPOINT_UPDATE=speed=2.0 # LOITER_UPDATE=speed=2.0
+  button_2x6 = RAD++    # LOITER_UPDATE=mod_poly_rad=5
+  button_2x7 = RAD--    # LOITER_UPDATE=mod_poly_rad=-5
+  button_2x8 = STN_RCLK # STATION_UPDATE=station_pt=$[RCLICK_LOCAL_X],$[RCLICK_LOCAL_Y] # STATION_UPDATE=center_activate=false # STATION_KEEP=true
+
+  // ---- actions ----
+  action  = STATION_KEEP = true
+  action  = STATION_KEEP = false
+  action  = BLOCK_HEARTBEAT = true
+  action  = BLOCK_HEARTBEAT = false
+  action  = MENU_KEY=slow # SURVEY_UPDATE=speed=0.8 # LOITER_UPDATE=speed=0.8
+  action+ = MENU_KEY=slow # WAYPOINT_UPDATE=speed=0.8
+  action  = TERM_REPORT_INTERVAL = 0.8
+  action  = TERM_REPORT_INTERVAL = 2
+
+  // ---- scope and realmcast ----
+  scope = MODE
+  scope = AUTONOMY_MODE
+  scope = SURVEY_UPDATE
+  scope = WAYPOINT_UPDATE
+  scope = LOITER_UPDATE
+  scope = RETURN_UPDATE
+  scope = HEARTBEAT
+  scope = RANGE_NOTE
+  scope = WPT_STAT
+
+  realmcast_channel = pHelmIvP
+
+  // ---- uDashFast plugin: a whole lawnmower set up in one form, outlined on the map, sent as
+  // one SURVEY_UPDATE (+ speed, + the start posts while "Start surveying" is on). Found by name:
+  // src/dash_plugins/lawnmower_survey, built into lib/umoos_c2_plugins/.
+  dash = type=plugin, name=lawnmower_survey, label=Survey (plugin), var=SURVEY_UPDATE, init={$(SURVEY_A)}, start={AUTONOMY_MODE=SURVEY # RETURN=false # STATION_KEEP=false}
+
+  // ---- uDashFast (key x): real-time controls, one per row, file order ----
+  // Each line: a type, the variable(s) it publishes, the variable it tracks ("capture" copies
+  // the tracked value into the control, nothing is posted). The survey controls edit one field
+  // of the last full SURVEY_UPDATE (merge=true), seeded by base= until a survey has been posted.
+  dash = type=slider, label=Survey width,    var=SURVEY_UPDATE, val=width=$[VAL],      merge=true, base={$(SURVEY_A)}, source=SURVEY_UPDATE, sub_var=width,      min=20,   max=400, step=5, init=205, units=m
+  dash = type=slider, label=Survey height,   var=SURVEY_UPDATE, val=height=$[VAL],     merge=true, base={$(SURVEY_A)}, source=SURVEY_UPDATE, sub_var=height,     min=20,   max=400, step=5, init=200, units=m
+  dash = type=slider, label=Lane spacing,    var=SURVEY_UPDATE, val=lane_width=$[VAL], merge=true, base={$(SURVEY_A)}, source=SURVEY_UPDATE, sub_var=lane_width, min=5,    max=60,  step=1, init=30,  units=m
+  dash = type=dial,   label=Survey rotation, var=SURVEY_UPDATE, val=degs=$[VAL],       merge=true, base={$(SURVEY_A)}, source=SURVEY_UPDATE, sub_var=degs,       min=-180, max=180, step=1, init=0, wrap=true, units=deg
+  dash = type=slider, label=Speed (survey, goto, loiter), var=SURVEY_UPDATE:WAYPOINT_UPDATE:LOITER_UPDATE, val=speed=$[VAL], source=NAV_SPEED, min=0.2, max=3, step=0.1, init=1.5, units=m/s
+  dash = type=toggle, label=Loiter clockwise, var=LOITER_UPDATE, val=clockwise=$[VAL], source=LOITER_UPDATE, sub_var=clockwise
+  dash = type=select, label=Autonomy mode,   var=AUTONOMY_MODE, options=SURVEY:GOTO:LOITER:MANUAL, source=AUTONOMY_MODE
+  dash = type=dial,   label=Manual heading,  var=HEADING_UPDATE, val=heading=$[VAL], source=NAV_HEADING, min=0, max=360, step=1, wrap=true, init=180, units=deg
+  dash = type=slider, label=Manual speed,    var=SPEED_UPDATE,   val=speed=$[VAL],   source=NAV_SPEED,   min=0, max=2.5, step=0.1, init=1.0, units=m/s, send=live
+  dash = type=text,   label=Raw survey update, var=SURVEY_UPDATE, source=SURVEY_UPDATE, init=speed=1.2
+  dash = type=button, label=ALL STOP, var=DEPLOY, val=false
+
+  // ---- uGraphViz (key V) ----
+  graph = title=Speed,   vars=NAV_SPEED:DESIRED_SPEED, ylim=0:3, window=120, units=m/s, labels=nav:cmd
+  graph = title=Heading, vars=NAV_HEADING:DESIRED_HEADING, ylim=0:360, window=120, units=deg, labels=nav:cmd
+  graph = type=ss, title=Track (x,y), x=NAV_X, y=NAV_Y, equal=true, window=900
+  history_seconds = 1800
+}

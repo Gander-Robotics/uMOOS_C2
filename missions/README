@@ -1,0 +1,217 @@
+uMOOS_C2 example missions
+=========================
+
+Three missions, each self-contained, each launched from its own folder.
+All of them put the viewer at http://localhost:8800 (change with --web=)
+and open the laptop's browser on it. Add --pmv to any launch to run
+pMarineViewer beside it with the same buttons and contexts. Run one
+mission at a time: the launchers refuse to start when the MOOSDB, pShare
+or web ports are already held, because pAntler would otherwise attach the
+new apps to the old MOOSDB and the two missions would blend.
+
+  01_alpha_swap        The stock moos-ivp s1_alpha mission with pMarineViewer
+                       replaced by uMOOS_C2. The viewer block is the original
+                       block renamed. Shows: compatibility and the superseded-
+                       key report. Forest Lake datum.
+
+  02_c2_single         One vehicle, one community, the full operational helm
+                       (below) and the whole viewer vocabulary without
+                       suffixes. The quickest place to try everything.
+                       Also the uDashFast plugin example (lawnmower_survey).
+
+  03_c2_shoreside      The field topology: abe (kayak) as its own community
+                       on pShare, a shoreside where the viewer runs,
+                       uFldShoreBroker stripping the _ABE / _ALL suffixes.
+                       --amt=2 adds ben (heron) for the per-vehicle features:
+                       nearest-vehicle contexts, the active-vehicle dash
+                       rows, per-vehicle command folio, gauges and graphs,
+                       fleet fit, two colors, two return markers.
+
+Prerequisites
+-------------
+  moos-ivp built and on PATH (nsplug, pAntler, uSimMarineV22, pRealm ...)
+  this repository built (./build.sh writes bin/uMOOS_C2); the launch
+    scripts add that bin to PATH themselves
+  ~/dev/moos/venv with pymoos2, fastapi, uvicorn, websockets, Pillow
+  Network the first time an area is viewed (basemap tiles are cached
+    afterwards under ~/.cache/umoos_c2/tiles/)
+
+Running
+-------
+  cd 02_c2_single          && ./launch.sh 4        # time warp 4
+  cd 03_c2_shoreside       && ./launch.sh 4        # abe; --amt=2 adds ben
+  cd 01_alpha_swap         && ./launch.sh
+  ./clean.sh                                       # logs and targ files
+  q in uMAC quits and kills everything. The operator password for phones is takecontrol!
+  (--password=... or UMC2_PASSWORD changes it); the laptop needs none.
+
+The helm (02 and 03, modeled on sensor_spec_survey)
+---------------------------------------------------
+  Modes, one true at a time (targ_<vname>.bhv):
+    INACTIVE                 DEPLOY=false             ALLSTOP
+    ACTIVE:STATION-KEEPING   STATION_KEEP=true        STATION, station_here
+    ACTIVE:RETURNING         RETURN=true              RETURN
+    ACTIVE:SURVEYING         AUTONOMY_MODE=SURVEY     SURVEY, REG_A/B/C
+    ACTIVE:GOTO              AUTONOMY_MODE=GOTO       GOTO, goto, transit_line
+    ACTIVE:LOITERING         AUTONOMY_MODE=LOITER     LOITER, loiter_center
+    ACTIVE:MANUAL            AUTONOMY_MODE=MANUAL     MANUAL; the dash heading
+                                                      dial and speed slider
+  Behaviors and their update variables:
+    waypt_survey   SURVEY_UPDATE    points=format=lawnmower,... | points=x,y:x,y | speed= | repeat= | capture_radius=
+    waypt_goto     WAYPOINT_UPDATE  points=x,y[:x,y] | speed=
+    loiter         LOITER_UPDATE    center_assign=x,y | mod_poly_rad=+-m | speed= | clockwise=
+    station_keep   STATION_UPDATE   station_pt=x,y | center_activate=
+    return         RETURN_UPDATE    point=x,y | speed=   (sets only; RETURN=true starts it)
+    manual_heading HEADING_UPDATE   heading=deg          (BHV_ConstantHeading)
+    manual_speed   SPEED_UPDATE     speed=m/s            (BHV_ConstantSpeed)
+  Survey completion and return arrival both end in STATION-KEEPING.
+  uTimerScript on the shoreside draws regions A, B, C, a dock marker and a
+  pulse, and posts SHORESIDE_POS for the viewer's Me button.
+
+The survey lawnmower: one definition, edited field by field
+-----------------------------------------------------------
+  A BHV_Waypoint lawnmower has to arrive whole (points=format=lawnmower,
+  x=,y=,width=,height=,lane_width=,degs=...). Each plug writes region A
+  once as an nsplug #define. The REG_A button posts it
+  whole. The survey_center click and the dash sliders carry merge=true:
+  the viewer reposts the last full value of the variable with just their
+  field replaced (x,y from a click; width, height, lane_width, degs from
+  the dash), and uses the #define as the base before any survey has been
+  posted. A speed=... post to the same variable is never taken as the
+  base for a geometry edit. So: click a new center, then widen the lanes,
+  then rotate: each post carries everything set so far.
+
+What is where in the viewer (plug_uMOOS_C2.moos)
+------------------------------------------------
+  Buttons (under the map): DEPLOY SURVEY GOTO LOITER MANUAL RETURN STATION
+    ALLSTOP REG_A REG_B REG_C SPD_1.0 SPD_2.0 RAD++ RAD--, and in 02
+    STN_RCLK (station at the last right click)
+  Actions (top bar menu): station keep on/off, BLOCK_HEARTBEAT, a "slow"
+    menu_key group, TERM_REPORT_INTERVAL, COMMS_POLICY
+  Right-click menu (right click / Alt+click / long press): copy lat/lon,
+    copy local x/y, center here, drop point, poke here; then the contexts
+    goto, station_here, loiter_center, survey_center (merge), return_point
+    (confirm), survey_polygon ($[POLYGON]: draw), transit_line
+    ($[SEGLIST]: draw), mark_zone ($[RADIUS]: circle), and a
+    pMarineViewer-style right_context posting RANGE_NOTE with $[BRG]
+    $[DIST]. 02 ends with
+    "Survey (plugin): set center".
+  Commander (03): the cmd folio for all or one vehicle; shift-click
+    posts a test entry only
+  Scope line / Scope panel: DEPLOY(_ALL), AUTONOMY_MODE, updates, HEARTBEAT,
+    RANGE_NOTE, SURVEY_DONE, MISSION_HASH, broker pings
+  Infocast: appcasts by node and process; RealmCast by node and channel
+  uDashFast (x): real-time controls only, one per row, file order. Each
+    line is a type, the variable(s) it publishes, and the variable it
+    tracks (a plain variable, one k=v field of it with sub_var=, or a node
+    report field with source=special@NODE_REPORT, sub_var=SPD, name=active);
+    every control has a capture button that copies the tracked value in
+    without posting. Here: survey width / height / lane spacing /
+    rotation (merge into the last survey), one speed slider feeding SURVEY,
+    WAYPOINT and LOITER updates at once, loiter clockwise, autonomy mode,
+    manual heading dial and live manual speed slider (MANUAL is just a
+    button), a raw update text box, ALL STOP.
+    02 also has a plugin panel at the top, "Survey (plugin)": a whole
+    lawnmower in one form (src/dash_plugins/lawnmower_survey, found by
+    name in lib/umoos_c2_plugins/). See docs/plugins.md for plugins.
+  uGraphViz (V): variables against time and state-space tracks. 02 plots
+    NAV_*; 03 plots node report fields per vehicle through the same
+    tracked-variable descriptor the dash uses (source=special@NODE_REPORT,
+    sub_var=SPD, name=abe); 30 min history under /tmp/umoos_c2/
+  Layers: basemaps, OpenSeaMap overlay (off by default), per-kind toggles,
+    per-community clear, follow modes, device position, theme
+  Map bar: Origin, Me (SHORESIDE_POS fallback), Fleet, All, Follow
+
+Testing guide
+-------------
+  A. Modes (02 or 03)
+     1. ./launch.sh 4. Browser opens. Regions A, B, C are drawn, the kayak
+        sits at the dock, mode INACTIVE, return marker orange.
+     2. DEPLOY: SURVEYING, lanes of region A appear, trail starts.
+     3. REG_B: the vehicle breaks off to region B (north-south lanes).
+     4. Right click on open water, goto: GOTO, red next-point marker.
+        Right click, transit_line, tap three points, Post: a route.
+     5. LOITER then right click, loiter_center: the circle moves.
+        RAD++ / RAD-- grow and shrink it.
+     6. Right click near the dock, return_point, confirm: marker moves,
+        mode unchanged. RETURN: RETURNING, then STATION-KEEPING on arrival.
+     7. Right click, station_here: STATION-KEEPING at the clicked point.
+     8. MANUAL, open uDashFast: turn the Manual heading dial, drag the live
+        Manual speed slider. The helm holds what you set.
+     9. ALLSTOP.
+  B. The survey and the dash
+     1. SURVEY (or REG_A). Open uDashFast. Lane spacing: press capture, the
+        slider jumps to the current spacing; move it; the lanes redraw with
+        everything else unchanged. Survey rotation: turn the dial; the
+        lawnmower rotates about the same center.
+     2. Right click elsewhere, survey_center: the lawnmower moves and keeps
+        the spacing and rotation you set.
+     3. Speed slider: the scope shows SURVEY_UPDATE, WAYPOINT_UPDATE and
+        LOITER_UPDATE all receiving speed=...; LOITER later runs at it.
+     4. uGraphViz: drag to zoom, wheel, typed bounds, Live; the track graph
+        draws the lanes and the loiter circle. Relaunch: history comes back.
+  B2. The survey plugin (02)
+     1. ./launch.sh 4, open uDashFast. The top panel shows region A and,
+        before DEPLOY, warns that the helm is PARK: pHelmIvP drops
+        behavior updates until it has control.
+     2. DEPLOY. Change center, width, height, rows, lane spacing, speed,
+        rotation. The preview shows the exact posts, the lane count, the
+        length and time, and how far the last lane runs past the block
+        (the helm keeps adding lanes until the block is covered).
+     3. Show outline: a yellow polygon of the area the lanes will cover.
+        Nothing is sent.
+     4. Send survey, confirm: one SURVEY_UPDATE with the whole lawnmower,
+        one with the speed, and the start posts (AUTONOMY_MODE=SURVEY,
+        RETURN=false, STATION_KEEP=false) while "Start surveying" is on.
+        The outline goes away and the helm's lanes fill it exactly.
+     5. Right click, survey_center, or REG_B: the form follows the new
+        survey until you edit a field.
+     6. Log: each post is listed as plugin:Survey (plugin):send.
+     7. Right click the water, "Survey (plugin): set center": the center
+        fields take the clicked local x, y. Send survey to use it.
+  B3. Drawn contexts and stored clicks (02)
+     1. Right click, survey_polygon (polygon card): click three or more
+        vertices. The bar under the map shows the exact post as you go,
+        SURVEY_UPDATE = points=pts={x1,y1:...}. Post, Enter or double-click
+        sends it; the helm's waypoints are the polygon's corners.
+     2. transit_line (seglist card): the same with a line; WAYPOINT_UPDATE
+        = points=pts={...} and GOTO. mark_zone (circle card): click the
+        radius; a red VIEW_CIRCLE.
+     3. Move the mouse: the readout under the map shows lat/lon, local x/y,
+        zoom, and range and bearing from abe and from the last left click.
+     4. STN_RCLK before any right click: refused, and the Log says "no
+        right click yet". Right click somewhere, Escape, STN_RCLK: the
+        vehicle station-keeps there.
+  C. Two vehicles (03 --amt=2)
+     1. Click abe, then ben: the active vehicle changes (dash target line,
+        readout boxes). Fleet fits both; Follow cycles active and fleet.
+     2. Contexts go to the nearest vehicle; buttons go to both; the
+        Commander picks one or all.
+     3. Infocast: the node list shows shoreside, abe, ben with counts
+        moving, with nothing selected and at any time warp.
+  D. Phone
+     1. http://<laptop ip>:8800, observer. Tap the badge, password takecontrol!.
+        Long press the water for the context popup. Menu button holds the
+        buttons. The theme button in the menu flips to the light palette.
+  E. Side by side
+     ./launch.sh --pmv: pMarineViewer with the same modes and contexts.
+  F. Headless regression
+     ~/dev/moos/venv/bin/python check_headless.py [02] [03] [01]
+     Runs the missions without uMAC or a browser, drives the viewer over
+     its WebSocket and checks helm variables in MOOSDB. 02 and 03 use side
+     ports (9400-9403, 9600-9603, web 8840-8841) so a running mission is
+     left alone; 01 uses 9000 and 8842. It stops only the processes it
+     started.
+  G. If something is off
+     - No vehicle in 03: Scope NODE_BROKER_PING; pShare ports free.
+     - A context posts but the helm ignores it: the variable must match the
+       behavior's updates= line; in 03 the shoreside name needs the
+       suffix and a qbridge entry.
+     - A dash slider is refused with "nothing to merge into": press the
+       button that posts the whole survey first, or give the line a base=.
+     - A survey (button, click, dash or plugin) sent before DEPLOY does
+       nothing: the helm discards behavior updates while it is PARK.
+     - "plugin ... is not loaded" in uDashFast: the uMOOS_C2 appcast has the
+       reason; uMOOS_C2 --plugins shows what it can find from that folder.
+     - Config warnings: the uMOOS_C2 appcast lists every bad line.
+     - uMOOS_C2 not starting: run ../../bin/uMOOS_C2 targ_<name>.moos by hand to see the error.

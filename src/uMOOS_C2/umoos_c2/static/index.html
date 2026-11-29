@@ -1,0 +1,110 @@
+<!doctype html>
+<!-- >>> SPDX-LICENSE >>>
+     SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-uMOOS-C2-plugin-exception
+     Copyright (c) 2026 Gander Robotics, Inc. uMOOS_C2 is owned by Gander Robotics, Inc.
+     Licensed under the GNU AGPL v3 or later with the uMOOS_C2 plugin exception; see LICENSE.
+     Plugins that uMOOS_C2 loads may be licensed under any terms (see LICENSE).
+     <<< SPDX-LICENSE <<< -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>uMOOS_C2</title>
+<link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="/static/vendor/uplot/uPlot.min.css">
+<link rel="stylesheet" href="/static/styles.css">
+<link rel="icon" id="favicon" href="data:,">
+</head>
+<body>
+<div id="shell">
+  <header id="topbar">
+    <div class="brand"><span id="community">uMOOS_C2</span><button id="role-badge" class="badge" title="Lock or unlock controls on this device">connecting</button></div>
+    <div id="buttons-bar" class="bar"></div>
+    <div class="spacer"></div>
+    <div id="tools-bar" class="bar">
+      <select id="actions-select" title="Actions"><option value="">Actions…</option></select>
+      <button id="btn-infocast" class="tb" title="Toggle infocast pane (Ctrl+A)">Infocast</button>
+      <button id="btn-scope" class="tb" title="Scope and watched variables">Scope</button>
+      <button id="btn-commander" class="tb" title="Command folio (Space)">Commander</button>
+      <button id="btn-dash" class="tb" title="uDashFast: sliders, dials, gauges from dash = lines (x)">uDashFast</button>
+      <button id="btn-graphviz" class="tb" title="uGraphViz: time and state-space graphs from graph = lines (V)">uGraphViz</button>
+      <button id="btn-poke" class="tb" title="uPokeDB: poke a variable">uPokeDB</button>
+      <button id="btn-oplog" class="tb" title="Operator log">Log</button>
+      <button id="btn-survey" class="tb" title="Survey: lay out points, seglists, polygons, circles and copy them">Survey</button>
+      <button id="btn-layers" class="tb" title="Layers and basemaps">Layers</button>
+      <button id="btn-3d" class="tb hidden" title="3D scene view (3)">3D</button>
+      <button id="btn-theme" class="tb" title="Light / dark theme (l)">◐</button>
+      <button id="btn-help" class="tb" title="Keys and macros">?</button>
+    </div>
+    <button id="btn-menu" class="tb" title="Controls">☰</button>
+  </header>
+
+  <main id="main">
+    <aside id="infocast" class="panel hidden">
+      <div class="vsplit" id="split-infocast" title="drag to resize"></div>
+      <div class="panel-head">
+        <div class="seg">
+          <button data-pane="appcast" class="seg-btn active">AppCast</button>
+          <button data-pane="realm" class="seg-btn">RealmCast</button>
+        </div>
+        <div class="seg small">
+          <button data-mode="events" class="seg-btn active" title="Request the selected node/proc">Events</button>
+          <button data-mode="streaming" class="seg-btn" title="Request every node and proc">Stream</button>
+          <button data-mode="paused" class="seg-btn" title="Stop requesting">Pause</button>
+        </div>
+        <button class="close" data-close="infocast">×</button>
+      </div>
+      <div class="infocast-body">
+        <div class="lists">
+          <div class="list" id="ic-nodes"></div>
+          <div class="list" id="ic-procs"></div>
+        </div>
+        <div class="hsplit" id="split-lists" title="drag to resize"></div>
+        <div id="ic-flags" class="flags hidden"></div>
+        <pre id="ic-cast" class="cast"></pre>
+      </div>
+    </aside>
+
+    <div id="map"></div>
+
+    <aside id="side" class="panel hidden">
+      <div class="vsplit" id="split-side" title="drag to resize"></div>
+      <div class="panel-head"><span id="side-title">Scope</span><button class="close" data-close="side">×</button></div>
+      <div id="side-body"></div>
+    </aside>
+    <div id="drawbar" class="drawbar hidden"><span id="drawbar-text" class="mono"></span><button id="draw-post" class="ubtn">Post</button><button id="draw-cancel">Cancel</button><pre id="drawbar-preview" class="mono"></pre></div>
+    <div id="surveybar" class="drawbar hidden"><span id="surveybar-text" class="mono"></span><button id="survey-done" class="ubtn">Done</button><button id="survey-undo">Undo</button><button id="survey-cancel">Cancel</button></div>
+    <div id="goto" class="goto hidden"><input id="goto-input" class="mono" spellcheck="false" autocomplete="off" placeholder="lat, lon   42°21'30&quot;N 71°5'15&quot;W   local 120,-40"><div id="goto-msg" class="mono"></div></div>
+    <div id="toast" class="toast hidden"></div>
+  </main>
+
+  <footer id="bottom">
+    <div id="bottom-info">
+    <div id="readout-row" class="brow">
+      <div id="vehicle-line" class="readout">no vehicle</div>
+      <div id="readout-cells" class="cells"></div>
+      <div class="spacer"></div>
+      <div id="cursor-readout" class="readout mono" title="click to go to a position (L)"></div>
+      <div id="status-readout" class="readout mono"></div>
+    </div>
+    <div id="scope-row" class="brow hidden">
+      <span class="ro-cell"><label for="scope-var">Variable</label><select id="scope-var" title="Scope variable; the Scope panel shows them all"></select></span>
+      <span class="ro-cell"><label>Time</label><output id="scope-time"></output></span>
+      <span class="ro-cell"><label>Source</label><output id="scope-src"></output></span>
+      <span class="ro-cell grow"><label>Value</label><output id="scope-val" title="click to copy"></output></span>
+    </div>
+    </div>
+    <div id="buttons-row"></div>
+  </footer>
+</div>
+
+<div id="sheet" class="sheet hidden"><div class="sheet-grip"></div><div id="sheet-body"></div></div>
+<div id="popup" class="popup hidden"></div>
+<div id="tooltip" class="tooltip hidden"></div>
+<div id="modal" class="modal hidden"><div class="modal-box" id="modal-box"></div></div>
+
+<script src="/static/vendor/leaflet/leaflet.js"></script>
+<script src="/static/vendor/uplot/uPlot.iife.min.js"></script>
+<script type="module" src="/static/app.js"></script>
+</body>
+</html>

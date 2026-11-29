@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) {{YEAR}} {{AUTHOR}}
+#--------------------------------------------------------
+# The CMakeLists.txt for:     uDashFast plugin {{NAME}}
+# Author(s):                              {{AUTHOR}}
+#--------------------------------------------------------
+
+SET(PLUGIN_FILE {{NAME}}.py)
+SET(PLUGIN_DEST ${LIBRARY_OUTPUT_PATH}/umoos_c2_plugins/${PLUGIN_FILE})
+
+ADD_CUSTOM_COMMAND(
+  OUTPUT  ${PLUGIN_DEST}
+  COMMAND ${CMAKE_COMMAND} -E copy_if_different ${CMAKE_CURRENT_SOURCE_DIR}/${PLUGIN_FILE} ${PLUGIN_DEST}
+  DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/${PLUGIN_FILE})
+
+ADD_CUSTOM_TARGET({{NAME}}_plugin ALL DEPENDS ${PLUGIN_DEST})
