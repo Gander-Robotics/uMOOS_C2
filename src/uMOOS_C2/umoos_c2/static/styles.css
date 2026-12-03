@@ -67,6 +67,8 @@ body.resizing { cursor: col-resize; user-select: none; }
 body.resizing iframe, body.resizing #map { pointer-events: none; }
 .spacer { flex: 1; }
 .brand { font-weight: 600; display: flex; gap: 8px; align-items: center; }
+.brand .gander { flex: none; height: 11.5px; aspect-ratio: 543.579 / 92.38; margin-right: 10px; background: currentColor;
+  -webkit-mask: url(/static/gander-wordmark.svg) center / contain no-repeat; mask: url(/static/gander-wordmark.svg) center / contain no-repeat; }
 .badge { font-size: 11px; padding: 1px 6px; border-radius: 10px; background: var(--panel2); color: var(--muted); border: 1px solid var(--line); }
 .badge.operator { color: var(--ok); border-color: var(--ok); }
 .badge.observer { color: var(--warn); border-color: var(--warn); }
